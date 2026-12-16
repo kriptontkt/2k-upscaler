@@ -71,6 +71,19 @@ function show(r) {
   const note = r ? r.note : '';
   $('note').textContent = note; $('note').hidden = !note;
 }
+// Файлы на диске уже новые, а браузер ещё держит прошлую версию: предлагаем перезапуск
+let stale = false;
+async function checkVersion() {
+  try {
+    const disk = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json();
+    stale = disk.version !== chrome.runtime.getManifest().version;
+  } catch {}
+}
+$('restart').onclick = async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (tab) await chrome.storage.local.set({ reloadTab: tab.id });
+  chrome.runtime.reload();
+};
 async function status() {
   let r = null;
   try {
@@ -78,7 +91,12 @@ async function status() {
     r = await chrome.tabs.sendMessage(tab.id, 'status');
   } catch {}
   if (r && r.gpu && r.gpu !== gpu) { gpu = r.gpu; render(); }
-  show(r);
+  // старый скрипт на странице отвечает в другом формате
+  const old = stale || (r && r.info === undefined);
+  document.body.classList.toggle('old', !!old);
+  $('update').hidden = !old;
+  show(old ? null : r);
+  if (old) { $('size').textContent = 'Вышло обновление'; $('engineNow').textContent = 'Осталось его запустить'; }
 }
 
 // ---------- запуск ----------
@@ -107,5 +125,6 @@ chrome.storage.onChanged.addListener(ch => { for (const k in ch) if (k in cfg) c
     if (/^https?:/.test(tab?.url || '')) host = new URL(tab.url).hostname;
   } catch {}
   render();
+  await checkVersion();
   status(); setInterval(status, 1000);
 })();

@@ -6,3 +6,9 @@ chrome.runtime.onMessage.addListener((m, sender) => {
     files: ['presets.js', 'shaders.js', 'anime4k.js', 'neural.js', 'content.js']
   }).catch(e => console.warn('[2K]', e.message));
 });
+// После перезапуска из меню обновляем вкладку, чтобы на ней заработала новая версия
+chrome.storage.local.get('reloadTab').then(({ reloadTab }) => {
+  if (reloadTab === undefined) return;
+  chrome.storage.local.remove('reloadTab');
+  chrome.tabs.reload(reloadTab).catch(() => {});
+});

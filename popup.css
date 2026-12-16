@@ -19,6 +19,8 @@ h1 { font-size: 16px; font-weight: 650; }
 .picture p + p { color: var(--soft); }
 .note { margin-top: 10px; color: var(--lamp); }
 
+#restart { width: 100%; background: var(--lamp); border-color: var(--lamp); color: #2a1a00; font-weight: 600; }
+
 .card { margin: 14px 0 12px; padding: 10px 12px; background: var(--panel); border-radius: 8px; }
 .card > p { color: var(--soft); margin-left: 16px; }
 #gpuPick { flex-direction: column; margin-top: 8px; }
