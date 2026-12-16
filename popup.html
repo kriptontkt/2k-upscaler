@@ -1,0 +1,21 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
+:root{color-scheme:light dark}
+body{width:270px;margin:0;padding:14px;font:14px/1.4 system-ui,sans-serif}
+h1{font-size:15px;margin:0 0 10px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
+label.col{display:block}.row{display:flex;gap:8px}.row button{flex:1;padding:6px;font:inherit;font-size:13px;cursor:pointer}select{max-width:170px}input[type=range]{width:100%;margin:6px 0 0}
+#st{margin-top:12px;padding-top:10px;border-top:1px solid #8886;font-size:12.5px;overflow-wrap:anywhere}
+small{opacity:.7}
+</style></head><body>
+<h1>2K Upscaler</h1>
+<label>Апскейл <input type="checkbox" id="on"></label>
+<label><span id="host">На этом сайте</span> <input type="checkbox" id="site" disabled></label>
+<label>Карта <select id="card"></select></label>
+<div class="row"><button id="live">Фильмы, стримы</button><button id="anime">Аниме</button></div>
+<label>Режим <select id="engine"><option value="fsr">FSR (любое видео)</option><option value="anime">Anime4K</option><option value="animehq">Anime4K HQ (тяжёлый)</option><option value="rtx">RTX Video (драйвер)</option></select></label>
+<label>Цель <select id="target"><option value="1440">2K (1440p)</option><option value="2160">4K (2160p)</option><option value="auto">По размеру плеера</option></select></label>
+<label class="col">Резкость: <span id="sv"></span>%<input type="range" id="sharp" min="0" max="100" step="5"></label>
+<label>Сравнение пополам <input type="checkbox" id="split"></label>
+<small>Alt+U: вкл/выкл, Alt+C: сравнение, Alt+M: режим</small>
+<div id="st">…</div>
+<script src="presets.js"></script><script src="popup.js"></script></body></html>
