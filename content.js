@@ -8,16 +8,21 @@
     const a = location.ancestorOrigins;
     try { return new URL(a && a.length ? a[a.length - 1] : location.href).hostname; } catch { return location.hostname; }
   })();
-  const DEFAULTS = { on: true, target: '1440', engine: 'fsr', sharp: 70, sharpNN: 20, split: false, off: [] };
+  const DEFAULTS = { on: true, target: '1440', engine: 'fsr', sharp: 70, sharpNN: 20, split: false, off: [], kind: '', gpuPref: 'high-performance' };
   const ENGINES = { fsr: 'FSR', anime: 'Anime4K', animehq: 'Anime4K HQ', rtx: 'RTX Video' };
   const NETS = { anime: ['restoreM', 'upscaleM'], animehq: ['restoreVL', 'upscaleVL'] };
   const BOX = { '1440': [2560, 1440], '2160': [3840, 2160] };
   const cfg = { ...DEFAULTS };
+  // режим подбирается под карту, пока человек не выбрал «Вручную»
+  function pickEngine() {
+    const kind = yt2kKind(cfg);
+    if (kind !== 'manual') cfg.engine = yt2kPreset(kind, gpu);
+  }
 
   let video = null, canvas = null, line = null, tags = [], gl = null, R = null;
   let rvfc = 0, frames = 0, fps = 0, fpsT = performance.now(), state = 'ищу видео', gpu = '';
   let limit = '', slow = 0, slowKey = '';  // автоспуск, если карта не тянет режим
-  let nn = null, nnEngine = '', nnError = '', shown = 0, shownPrev = 0, shownFps = 0, engineNow = 'FSR';
+  let nn = null, nnEngine = '', nnError = '', shown = 0, shownPrev = 0, shownFps = 0, engineNow = 'FSR', info = null;
 
   // ---------- WebGL ----------
   function program(fs) {
@@ -48,7 +53,7 @@
     gpu = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
   }
   function makeCanvas() {
-    canvas = document.createElement('canvas');
+    const self = canvas = document.createElement('canvas');
     canvas.id = 'yt2k-canvas';
     canvas.style.cssText = 'position:absolute;pointer-events:none;display:none;margin:0;padding:0;border:0;max-width:none;max-height:none;min-width:0;min-height:0;';
     line = document.createElement('div');
@@ -60,11 +65,21 @@
       d.style.cssText = 'position:absolute;display:none;pointer-events:none;white-space:nowrap;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,.6);color:#fff;font:500 12px/16px Roboto,Arial,sans-serif;';
       return d;
     });
-    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' });
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: cfg.gpuPref });
     if (!gl) throw new Error('WebGL2 недоступен: включи аппаратное ускорение в браузере');
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; nn = null; nnEngine = ''; hide('видеокарта сбросилась, жду'); });
-    canvas.addEventListener('webglcontextrestored', () => { initGL(); draw(); });
+    canvas.addEventListener('webglcontextlost', e => { if (self !== canvas) return; e.preventDefault(); R = null; nn = null; nnEngine = ''; hide('видеокарта сбросилась, жду'); });
+    canvas.addEventListener('webglcontextrestored', () => { if (self !== canvas) return; initGL(); draw(); });
     initGL();
+    pickEngine();
+  }
+  // выбрали другую карту: рисуем на новом холсте
+  function rebuild() {
+    const old = gl;
+    for (const el of [canvas, line, ...tags]) if (el) el.remove();
+    R = null; nn = null; nnEngine = ''; limit = ''; place.key = ''; canvas = null;
+    if (old) old.getExtension('WEBGL_lose_context')?.loseContext();
+    try { makeCanvas(); } catch (e) { state = e.message; return; }
+    attach();
   }
 
   // ---------- геометрия ----------
@@ -120,6 +135,7 @@
   }
   function hide(why) {
     if (why) state = why;
+    info = null;
     if (canvas) { canvas.style.display = 'none'; line.style.display = 'none'; for (const d of tags) d.style.display = 'none'; }
   }
 
@@ -179,7 +195,7 @@
     if (document.fullscreenElement === video) return hide('сайт разворачивает голое видео, поверх него в фуллскрине не нарисовать');
     if (!video.videoWidth || video.readyState < 2) return hide('жду кадр');
     if (video.mediaKeys) return hide('видео с DRM, браузер не отдаёт кадры');
-    if (cfg.engine === 'rtx') { neural(); return hide('RTX Video: апскейлит драйвер, расширение не мешает.\nДолжно быть включено в NVIDIA App'); }
+    if (cfg.engine === 'rtx') { neural(); return hide('RTX Video: апскейлит драйвер, расширение не мешает. Super Resolution должно быть включено в NVIDIA App.'); }
     const size = outputSize();
     if (!size) return hide(`исходник ${video.videoWidth}×${video.videoHeight} уже не меньше цели, апскейл не нужен`);
     const [w, h] = size;
@@ -236,6 +252,7 @@
     place();
     frames++;
     state = `${video.videoWidth}×${video.videoHeight} → ${w}×${h}, ${engineNow}`;
+    info = { from: [video.videoWidth, video.videoHeight], to: [w, h], engine: engineNow, note: '' };
     if (nnError) state += `\nНейронка не завелась: ${nnError}`;
     else if (limit) state += `\n${ENGINES[cfg.engine]} карта не вывозит, сбавил до ${ENGINES[limit]}`;
     else if (!net && NETS[cfg.engine]) state += '\nСобираю нейронку, пока работает FSR';
@@ -279,6 +296,7 @@
     return best;
   }
   function attach() {
+    if (!canvas) return;
     const v = findVideo();
     if (!v) { if (video && (!video.isConnected || !video.offsetWidth)) { video = null; hide('ищу видео'); } return; }
     if (v !== video) {
@@ -307,16 +325,21 @@
     else if (e.code === 'KeyC') { chrome.storage.local.set({ split: !cfg.split }); toast(cfg.split ? 'Сравнение выключено' : 'Слева оригинал, справа апскейл'); }
     else if (e.code === 'KeyM') {
       const list = Object.keys(ENGINES).filter(k => k !== 'rtx' || /RTX/i.test(gpu)), next = list[(list.indexOf(cfg.engine) + 1) % list.length];
-      chrome.storage.local.set({ engine: next }); toast('Режим: ' + ENGINES[next]);
+      chrome.storage.local.set({ engine: next, kind: 'manual' }); toast('Режим: ' + ENGINES[next]);
     }
     else return;
     e.preventDefault(); e.stopPropagation();
   }, true);
   chrome.storage.onChanged.addListener(ch => {
     for (const k in ch) if (k in cfg) cfg[k] = ch[k].newValue ?? DEFAULTS[k];
+    pickEngine();
+    if ('gpuPref' in ch && canvas) return rebuild();
     draw();
   });
-  chrome.runtime.onMessage.addListener((m, _s, reply) => { if (m === 'status' && video) reply({ state, gpu, fps, shownFps }); });
+  chrome.runtime.onMessage.addListener((m, _s, reply) => { if (m === 'status' && video) {
+    const note = !info ? state : state.split('\n').slice(1).join(' ');
+    reply({ info, note, gpu, fps, shownFps });
+  } });
 
   chrome.storage.local.get(DEFAULTS).then(s => {
     Object.assign(cfg, s);

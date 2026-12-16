@@ -1,21 +1,65 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><style>
-:root{color-scheme:light dark}
-body{width:270px;margin:0;padding:14px;font:14px/1.4 system-ui,sans-serif}
-h1{font-size:15px;margin:0 0 10px}
-label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0}
-label.col{display:block}.row{display:flex;gap:8px}.row button{flex:1;padding:6px;font:inherit;font-size:13px;cursor:pointer}select{max-width:170px}input[type=range]{width:100%;margin:6px 0 0}
-#st{margin-top:12px;padding-top:10px;border-top:1px solid #8886;font-size:12.5px;overflow-wrap:anywhere}
-small{opacity:.7}
-</style></head><body>
-<h1>2K Upscaler</h1>
-<label>Апскейл <input type="checkbox" id="on"></label>
-<label><span id="host">На этом сайте</span> <input type="checkbox" id="site" disabled></label>
-<label>Карта <select id="card"></select></label>
-<div class="row"><button id="live">Фильмы, стримы</button><button id="anime">Аниме</button></div>
-<label>Режим <select id="engine"><option value="fsr">FSR (любое видео)</option><option value="anime">Anime4K</option><option value="animehq">Anime4K HQ (тяжёлый)</option><option value="rtx">RTX Video (драйвер)</option></select></label>
-<label>Цель <select id="target"><option value="1440">2K (1440p)</option><option value="2160">4K (2160p)</option><option value="auto">По размеру плеера</option></select></label>
-<label class="col">Резкость: <span id="sv"></span>%<input type="range" id="sharp" min="0" max="100" step="5"></label>
-<label>Сравнение пополам <input type="checkbox" id="split"></label>
-<small>Alt+U: вкл/выкл, Alt+C: сравнение, Alt+M: режим</small>
-<div id="st">…</div>
-<script src="presets.js"></script><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>2K Upscaler</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <h1>2K Upscaler</h1>
+  <label class="switch" title="Alt+U"><input type="checkbox" id="on" aria-label="Апскейл"><i></i></label>
+</header>
+
+<section class="picture" aria-live="polite">
+  <div class="frame"><div class="source" id="source"></div></div>
+  <div>
+    <p class="size" id="size">Нет видео</p>
+    <p id="engineNow"></p>
+    <p id="fps"></p>
+  </div>
+</section>
+<p class="note" id="note" hidden></p>
+
+<section class="card">
+  <div class="line"><span class="dot" id="dot"></span><strong id="gpuName">Определяю карту</strong></div>
+  <p id="gpuType"></p>
+  <div class="seg" id="gpuPick" role="radiogroup" aria-label="Видеокарта" hidden></div>
+  <details id="gpuHelp">
+    <summary>Есть вторая карта?</summary>
+    <p>Карту для браузера выбирает Windows, расширению это недоступно. Переключить можно так:</p>
+    <ol>
+      <li>Параметры, Система, Дисплей, Графика.</li>
+      <li>Добавь или выбери свой браузер.</li>
+      <li>В «Параметрах» поставь нужную карту и сохрани.</li>
+      <li>Полностью закрой браузер и открой снова.</li>
+    </ol>
+    <p>Или включи в самом браузере Force High Performance GPU:</p>
+    <button id="flag">Открыть настройку браузера</button>
+  </details>
+</section>
+
+<fieldset>
+  <legend>Что смотришь</legend>
+  <div class="seg" id="kind" role="radiogroup"></div>
+</fieldset>
+<fieldset id="engineRow" hidden>
+  <legend>Режим</legend>
+  <div class="seg" id="engine" role="radiogroup"></div>
+</fieldset>
+<fieldset>
+  <legend>Твой экран</legend>
+  <div class="seg" id="target" role="radiogroup"></div>
+</fieldset>
+
+<label class="slider" id="sharpRow"><span>Резкость</span><output id="sv"></output>
+  <input type="range" id="sharp" min="0" max="100" step="5"></label>
+
+<label class="row"><span>Сравнить с оригиналом</span><span class="switch"><input type="checkbox" id="split"><i></i></span></label>
+<label class="row"><span id="host">Работать на этом сайте</span><span class="switch"><input type="checkbox" id="site" disabled><i></i></span></label>
+
+<footer><kbd>Alt+U</kbd> вкл/выкл <kbd>Alt+C</kbd> сравнить <kbd>Alt+M</kbd> режим</footer>
+<script src="presets.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

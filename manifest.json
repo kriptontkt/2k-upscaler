@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "2K Upscaler",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Апскейл видео на сайтах до 2K/4K на видеокарте (FSR 1 или нейросеть Anime4K).",
   "minimum_chrome_version": "111",
   "permissions": ["storage", "scripting"],
