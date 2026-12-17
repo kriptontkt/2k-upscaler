@@ -16,6 +16,9 @@ function segment(id, items, pick) {
 }
 const choose = (id, value) => { for (const i of $(id).querySelectorAll('input')) i.checked = i.value === value; };
 
+const MAC = /Mac/.test(navigator.platform);
+if (MAC) for (const k of document.querySelectorAll('kbd')) k.textContent = k.textContent.replace('Alt+', '\u2325');
+
 // ---------- видеокарта ----------
 function probe(powerPreference) {
   const gl = document.createElement('canvas').getContext('webgl2', { powerPreference });
@@ -33,13 +36,14 @@ function renderCard() {
   $('gpuName').textContent = c.name || 'Видеокарта не найдена';
   $('gpuType').textContent = {
     discrete: 'Видео обрабатывает эта карта',
+    apple: 'Видео обрабатывает графика чипа Apple',
     integrated: 'Это встройка процессора, тяжёлые режимы может не вытянуть',
     software: 'Видеокарта не работает: включи аппаратное ускорение в настройках браузера',
     unknown: 'Включи аппаратное ускорение в настройках браузера'
   }[c.type];
-  $('dot').className = 'dot ' + (c.type === 'discrete' ? 'good' : 'warn');
+  $('dot').className = 'dot ' + (c.type === 'discrete' || c.type === 'apple' ? 'good' : 'warn');
   $('gpuPick').hidden = !two;
-  $('gpuHelp').hidden = !!two;
+  $('gpuHelp').hidden = !!two || MAC;  // совет про Windows, на маке он ни к чему
 }
 
 // ---------- отрисовка настроек ----------
